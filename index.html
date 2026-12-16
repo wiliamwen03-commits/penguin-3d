@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>举起金枪鱼的小企鹅 · 3D 作品</title>
-<meta name="description" content="一只气鼓鼓举着金枪鱼的小企鹅：AI 生成模型，再用 Python 脚本在 Blender 里种了约 43 万根毛。">
-<meta property="og:title" content="举起金枪鱼的小企鹅 · 3D 作品">
-<meta property="og:description" content="拖一下就能转着看的毛茸茸小企鹅。">
+<title>毛茸茸的 3D 小动物 · 3D 作品</title>
+<meta name="description" content="举金枪鱼的小企鹅、穿纸袋的小猫、喝奶茶的水豚、戴眼镜的小白狗：AI 生成模型，再用 Python 脚本在 Blender 里一根根种上毛。">
+<meta property="og:title" content="毛茸茸的 3D 小动物 · 3D 作品">
+<meta property="og:description" content="四只拖一下就能转着看的毛茸茸小动物。">
 <meta property="og:image" content="assets/og.jpg">
 <style>
   :root {
@@ -30,10 +30,20 @@
   }
   .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
 
-  /* 首屏：拖动环绕 */
-  .hero { background: var(--stage); padding: 40px 0 24px; }
+  /* 首屏：选角色 + 拖动环绕 */
+  .hero { background: var(--stage); padding: 28px 0 24px; }
+  .site { color: var(--muted); font-size: 14px; margin: 0 0 14px; letter-spacing: .04em; }
+  .picker { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 22px; }
+  .picker button {
+    display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--card);
+    border-radius: 999px; padding: 4px 14px 4px 4px; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .picker button img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--stage); }
+  .picker button:hover { border-color: #cfc6ea; }
+  .picker button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(108, 92, 231, .18); font-weight: 600; }
   .hero h1 { font-size: clamp(28px, 6vw, 44px); line-height: 1.25; margin: 0 0 8px; letter-spacing: .02em; }
-  .hero .sub { color: var(--muted); margin: 0 0 8px; font-size: 16px; }
+  .hero .sub { color: var(--muted); margin: 0 0 8px; font-size: 16px; min-height: 1.7em; }
   .spin {
     position: relative; width: min(100%, 640px); aspect-ratio: 1 / 1; margin: 0 auto;
     cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
@@ -73,6 +83,17 @@
   .details a:hover img { transform: scale(1.03); }
   .details figcaption { color: var(--muted); font-size: 14px; padding: 8px 4px 0; }
 
+  /* 四只一览 */
+  .family { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .family button {
+    border: 1px solid var(--line); background: var(--card); border-radius: var(--radius); padding: 0 0 12px;
+    font: inherit; color: var(--ink); cursor: pointer; overflow: hidden; text-align: center;
+  }
+  .family button img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; background: var(--stage); }
+  .family button b { display: block; margin-top: 8px; font-size: 15px; }
+  .family button span { color: var(--muted); font-size: 13px; }
+  .family button:hover { border-color: #cfc6ea; }
+
   /* 制作过程 */
   .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: s; }
   .steps li {
@@ -107,10 +128,11 @@
   }
 
   @media (max-width: 680px) {
-    .hero { padding-top: 28px; }
+    .picker button { padding-right: 12px; font-size: 14px; }
     .details { grid-template-columns: 1fr 1fr; }
     .details figure, .details figure.big { grid-column: span 1; }
     .details figure.big:first-child { grid-column: span 2; }
+    .family { grid-template-columns: 1fr 1fr; }
   }
 </style>
 </head>
@@ -118,9 +140,11 @@
 
 <header class="hero">
   <div class="wrap">
-    <h1>举起金枪鱼的小企鹅</h1>
-    <p class="sub">一只气鼓鼓的小企鹅，把一条比自己还大的金枪鱼举过头顶。</p>
-    <div class="spin" id="spin" aria-label="可以左右拖动旋转的小企鹅">
+    <p class="site">毛茸茸的 3D 小动物</p>
+    <nav class="picker" id="picker" aria-label="选一只小动物"></nav>
+    <h1 id="name">举起金枪鱼的小企鹅</h1>
+    <p class="sub" id="sub">一只气鼓鼓的小企鹅，把一条比自己还大的金枪鱼举过头顶。</p>
+    <div class="spin" id="spin" aria-label="可以左右拖动旋转的 3D 小动物">
       <img id="spinImg" src="assets/spin/f000.jpg" alt="举着金枪鱼的毛茸茸小企鹅">
       <div class="spin-load" id="spinLoad">加载中…</div>
     </div>
@@ -131,36 +155,40 @@
 <main class="wrap">
 
   <section>
-    <h2>细节特写</h2>
-    <p class="lead">点开每张图看的是 2048 × 2048 的原图，没有压缩，能看到一根根的毛。原图每张六到八兆，手机流量下点开会慢一点。</p>
-    <div class="details">
-      <figure class="big"><a href="assets/detail/face.png" data-full><img src="assets/thumb/face.jpg" alt="脸部特写" loading="lazy"></a><figcaption>生气的小脸</figcaption></figure>
-      <figure class="big"><a href="assets/detail/belly.png" data-full><img src="assets/thumb/belly.jpg" alt="肚子上的绒毛" loading="lazy"></a><figcaption>肚子上的绒毛，带卷曲和成簇</figcaption></figure>
-      <figure><a href="assets/detail/grip.png" data-full><img src="assets/thumb/grip.jpg" alt="双手抓住鱼" loading="lazy"></a><figcaption>双手抓住鱼尾</figcaption></figure>
-      <figure><a href="assets/detail/back.png" data-full><img src="assets/thumb/back.jpg" alt="背面" loading="lazy"></a><figcaption>背面</figcaption></figure>
-      <figure><a href="assets/detail/feet.png" data-full><img src="assets/thumb/feet.jpg" alt="小脚" loading="lazy"></a><figcaption>绒毛下面的小脚</figcaption></figure>
-    </div>
+    <h2 id="detailTitle">细节特写</h2>
+    <p class="lead">点开每张图看的是 2048 × 2048 的原图，没有压缩，能看到一根根的毛。原图每张几兆，手机流量下点开会慢一点。</p>
+    <div class="details" id="details"></div>
+  </section>
+
+  <section>
+    <h2>四只一览</h2>
+    <p class="lead">点一只，回到上面转着看。</p>
+    <div class="family" id="family"></div>
   </section>
 
   <section>
     <h2>怎么做出来的</h2>
-    <p class="lead">我没有手动雕模型。整条流程是 AI 生成加上代码处理。</p>
+    <p class="lead">我没有手动雕模型。四只都是同一条流程：AI 生成加上代码处理。</p>
     <ol class="steps">
       <li>
         <h3>角色设计</h3>
-        <p>先定下这只小企鹅的样子：灰色绒毛、生气的小眼神、双手举着一条金枪鱼。</p>
+        <p>先定下每只的样子：举金枪鱼的灰色小企鹅、钻进纸袋的小猫、顶着橘子喝奶茶的水豚、戴毛线帽和圆眼镜的小白狗。</p>
       </li>
       <li>
         <h3>AI 生成 3D 模型</h3>
-        <p>用腾讯混元 3D 从角色图生成带贴图的高精度模型，大约 <span class="num">200 万</span>个三角面。</p>
+        <p>用腾讯混元 3D 从角色图生成带贴图的高精度模型，每只大约 <span class="num">200 万</span>个三角面。</p>
       </li>
       <li>
         <h3>用 Python 脚本种毛</h3>
-        <p>在 Blender 里用脚本读模型的贴图颜色，自动分出哪里该长毛（身体）、哪里不该长（嘴、脚、鱼），再种上约 <span class="num">43 万</span>根毛，每根都带卷曲和成簇的效果。</p>
+        <p>在 Blender 里用脚本读模型的贴图颜色，自动分出哪里该长毛、哪里不该长（<span id="bareParts">嘴、脚、鱼</span>），再种上约 <span class="num" id="strands">43 万</span>根毛，每根都带卷曲和成簇的效果。帽子、纸袋、奶茶杯这些和毛颜色接近的东西，就再按它们在模型上的位置排除掉。</p>
+      </li>
+      <li>
+        <h3>修细节</h3>
+        <p>AI 生成的模型偶尔会出小问题，也用脚本修：比如小狗的眼睛被画成了灰白色，就换成有高光的深棕色眼睛；小猫额头上有一块帽子的白色“蹭”到了头上，就按旁边毛的颜色重新上色。</p>
       </li>
       <li>
         <h3>打光、渲染</h3>
-        <p>脚本摆好灯光和相机，绕着企鹅渲染 <span class="num">72</span> 个角度，拼成上面可以拖着转的环绕展示；再拉近相机出几张特写。</p>
+        <p>脚本摆好灯光和相机，绕着每只渲染 <span class="num">72</span> 个角度，拼成上面可以拖着转的环绕展示；再拉近相机出几张特写。</p>
       </li>
     </ol>
     <div class="tools">
@@ -178,24 +206,110 @@
 <div class="lightbox" id="lightbox"><span class="tip">点任意处关闭</span><img alt=""></div>
 
 <script>
-  // ---------- 拖动环绕 ----------
+  // ---------- 四只小动物 ----------
+  const PETS = [
+    {
+      id: 'penguin', label: '小企鹅', dir: 'assets',
+      name: '举起金枪鱼的小企鹅',
+      sub: '一只气鼓鼓的小企鹅，把一条比自己还大的金枪鱼举过头顶。',
+      alt: '举着金枪鱼的毛茸茸小企鹅',
+      strands: '43 万', bare: '嘴、脚、鱼',
+      details: [
+        ['face', '生气的小脸', true],
+        ['belly', '肚子上的绒毛，带卷曲和成簇', true],
+        ['grip', '双手抓住鱼尾'],
+        ['back', '背面'],
+        ['feet', '绒毛下面的小脚'],
+      ],
+    },
+    {
+      id: 'cat', label: '小猫', dir: 'assets/cat',
+      name: '钻进纸袋的小猫',
+      sub: '戴着白色棒球帽，整只钻进红色纸袋里，只露出脑袋、两只爪子和小脚。',
+      alt: '戴棒球帽、钻在红色纸袋里的毛茸茸小猫',
+      strands: '48 万', bare: '帽子、纸袋、眼睛、鼻子',
+      details: [
+        ['face', '圆脸和粉鼻子', true],
+        ['cap', '帽檐下的耳朵和虎斑毛', true],
+        ['bag', '扒着纸袋的小爪子'],
+        ['back', '背面和尾巴'],
+        ['feet', '纸袋下面的小脚'],
+      ],
+    },
+    {
+      id: 'capybara', label: '水豚', dir: 'assets/capybara',
+      name: '顶橘子喝奶茶的水豚',
+      sub: '头顶一颗小橘子，眯着眼睛，抱着一杯珍珠奶茶慢慢吸。',
+      alt: '头顶橘子、抱着珍珠奶茶的水豚',
+      strands: '47 万', bare: '奶茶杯、手脚、鼻子、橘子',
+      details: [
+        ['face', '眯眯眼和吸管', true],
+        ['orange', '头顶的小橘子', true],
+        ['hands', '抱着奶茶的手'],
+        ['side', '圆滚滚的侧面'],
+        ['back', '背上的粗毛'],
+      ],
+    },
+    {
+      id: 'dog', label: '小白狗', dir: 'assets/dog',
+      name: '戴眼镜的小白狗',
+      sub: '戴着毛线帽和圆框眼镜，脖子上一条皮项圈，端端正正坐好。',
+      alt: '戴毛线帽和圆框眼镜的小白狗',
+      strands: '55 万', bare: '帽子、眼镜、项圈、鼻子',
+      details: [
+        ['face', '圆眼镜后面的眼睛', true],
+        ['collar', '皮项圈和小吊牌', true],
+        ['cap', '毛线帽和帽檐'],
+        ['three_quarter', '侧前方'],
+        ['paws', '白白的前爪'],
+      ],
+    },
+  ];
   const N = 72;
+  const frameSrc = (p, i) => `${p.dir}/spin/f${String(i).padStart(3, '0')}.jpg`;
+
   const spin = document.getElementById('spin');
   const img = document.getElementById('spinImg');
   const load = document.getElementById('spinLoad');
-  const src = i => `assets/spin/f${String(i).padStart(3, '0')}.jpg`;
-  const frames = [];
-  let loaded = 0, idx = 0, ready = false;
+  const picker = document.getElementById('picker');
+  const family = document.getElementById('family');
+  const detailsEl = document.getElementById('details');
 
-  for (let i = 0; i < N; i++) {
-    const im = new Image();
-    im.onload = im.onerror = () => {
-      loaded++;
-      load.textContent = `加载中… ${Math.round(loaded / N * 100)}%`;
-      if (loaded === N) { ready = true; load.classList.add('hide'); startAuto(); }
-    };
-    im.src = src(i);
-    frames.push(im);
+  // 选择按钮和一览卡片
+  PETS.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.id = p.id;
+    b.innerHTML = `<img src="${frameSrc(p, 0)}" alt="">${p.label}`;
+    b.addEventListener('click', () => choose(p.id, true));
+    picker.appendChild(b);
+
+    const c = document.createElement('button');
+    c.type = 'button';
+    c.innerHTML = `<img src="${frameSrc(p, 0)}" alt="${p.alt}" loading="lazy"><b>${p.name}</b><span>约 ${p.strands} 根毛</span>`;
+    c.addEventListener('click', () => { choose(p.id, true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    family.appendChild(c);
+  });
+
+  // ---------- 拖动环绕 ----------
+  let frames = [], idx = 0, ready = false, current = null, token = 0;
+
+  function loadFrames(p) {
+    const my = ++token;
+    ready = false; stopAuto();
+    load.classList.remove('hide'); load.textContent = '加载中…';
+    let loaded = 0;
+    frames = [];
+    for (let i = 0; i < N; i++) {
+      const im = new Image();
+      im.onload = im.onerror = () => {
+        if (my !== token) return;              // 已经换成别的小动物了
+        loaded++;
+        load.textContent = `加载中… ${Math.round(loaded / N * 100)}%`;
+        if (loaded === N) { ready = true; load.classList.add('hide'); startAuto(); }
+      };
+      im.src = frameSrc(p, i);
+      frames.push(im);
+    }
   }
   const show = i => { idx = ((i % N) + N) % N; img.src = frames[idx].src; };
 
@@ -227,15 +341,36 @@
   spin.addEventListener('pointerup', end);
   spin.addEventListener('pointercancel', end);
 
+  // ---------- 切换小动物 ----------
+  function choose(id, push) {
+    const p = PETS.find(x => x.id === id) || PETS[0];
+    if (current === p) return;
+    current = p;
+    picker.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === p.id)));
+    document.getElementById('name').textContent = p.name;
+    document.getElementById('sub').textContent = p.sub;
+    document.getElementById('strands').textContent = p.strands;
+    document.getElementById('bareParts').textContent = p.bare;
+    document.getElementById('detailTitle').textContent = `细节特写 · ${p.label}`;
+    img.alt = p.alt; idx = 0; img.src = frameSrc(p, 0);
+    detailsEl.innerHTML = p.details.map(([f, cap, big]) =>
+      `<figure${big ? ' class="big"' : ''}><a href="${p.dir}/detail/${f}.png" data-full><img src="${p.dir}/thumb/${f}.jpg" alt="${cap}" loading="lazy"></a><figcaption>${cap}</figcaption></figure>`
+    ).join('');
+    if (push) history.replaceState(null, '', p.id === 'penguin' ? location.pathname : `#${p.id}`);
+    loadFrames(p);
+  }
+  choose(location.hash.slice(1) || 'penguin', false);
+  window.addEventListener('hashchange', () => choose(location.hash.slice(1) || 'penguin', false));
+
   // ---------- 看原图 ----------
   const lb = document.getElementById('lightbox');
   const lbImg = lb.querySelector('img');
-  document.querySelectorAll('[data-full]').forEach(a => {
-    a.addEventListener('click', e => {
-      e.preventDefault();
-      lbImg.src = a.getAttribute('href'); lbImg.alt = a.querySelector('img').alt;
-      lb.classList.add('open');
-    });
+  detailsEl.addEventListener('click', e => {
+    const a = e.target.closest('[data-full]');
+    if (!a) return;
+    e.preventDefault();
+    lbImg.src = a.getAttribute('href'); lbImg.alt = a.querySelector('img').alt;
+    lb.classList.add('open');
   });
   lb.addEventListener('click', () => lb.classList.remove('open'));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
