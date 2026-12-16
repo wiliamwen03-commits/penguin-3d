@@ -94,24 +94,6 @@
   .family button span { color: var(--muted); font-size: 13px; }
   .family button:hover { border-color: #cfc6ea; }
 
-  /* 制作过程 */
-  .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: s; }
-  .steps li {
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 18px 20px 18px 64px; position: relative; counter-increment: s;
-  }
-  .steps li::before {
-    content: counter(s); position: absolute; left: 20px; top: 18px;
-    width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff;
-    display: grid; place-items: center; font-weight: 600; font-size: 15px;
-  }
-  .steps h3 { margin: 0 0 4px; font-size: 17px; }
-  .steps p { margin: 0; color: var(--muted); }
-  .num { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
-
-  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-  .tools span { background: #efeaf7; color: #4b3f8f; border-radius: 999px; padding: 4px 12px; font-size: 14px; }
-
   footer { color: var(--muted); font-size: 14px; padding: 40px 0; border-top: 1px solid var(--line); margin-top: 48px; }
   footer p { margin: 4px 0; }
 
@@ -164,36 +146,6 @@
     <h2>四只一览</h2>
     <p class="lead">点一只，回到上面转着看。</p>
     <div class="family" id="family"></div>
-  </section>
-
-  <section>
-    <h2>怎么做出来的</h2>
-    <p class="lead">我没有手动雕模型。四只都是同一条流程：AI 生成加上代码处理。</p>
-    <ol class="steps">
-      <li>
-        <h3>角色设计</h3>
-        <p>先定下每只的样子：举金枪鱼的灰色小企鹅、钻进纸袋的小猫、顶着橘子喝奶茶的水豚、戴毛线帽和圆眼镜的小白狗。</p>
-      </li>
-      <li>
-        <h3>AI 生成 3D 模型</h3>
-        <p>用腾讯混元 3D 从角色图生成带贴图的高精度模型，每只大约 <span class="num">200 万</span>个三角面。</p>
-      </li>
-      <li>
-        <h3>用 Python 脚本种毛</h3>
-        <p>在 Blender 里用脚本读模型的贴图颜色，自动分出哪里该长毛、哪里不该长（<span id="bareParts">嘴、脚、鱼</span>），再种上约 <span class="num" id="strands">43 万</span>根毛，每根都带卷曲和成簇的效果。帽子、纸袋、奶茶杯这些和毛颜色接近的东西，就再按它们在模型上的位置排除掉。</p>
-      </li>
-      <li>
-        <h3>修细节</h3>
-        <p>AI 生成的模型偶尔会出小问题，也用脚本修：比如小狗的眼睛被画成了灰白色，就换成有高光的深棕色眼睛；小猫额头上有一块帽子的白色“蹭”到了头上，就按旁边毛的颜色重新上色。</p>
-      </li>
-      <li>
-        <h3>打光、渲染</h3>
-        <p>脚本摆好灯光和相机，绕着每只渲染 <span class="num">72</span> 个角度，拼成上面可以拖着转的环绕展示；再拉近相机出几张特写。</p>
-      </li>
-    </ol>
-    <div class="tools">
-      <span>腾讯混元 3D</span><span>Blender</span><span>Python</span><span>NumPy</span><span>Claude（写脚本）</span>
-    </div>
   </section>
 
 </main>
@@ -349,8 +301,6 @@
     picker.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === p.id)));
     document.getElementById('name').textContent = p.name;
     document.getElementById('sub').textContent = p.sub;
-    document.getElementById('strands').textContent = p.strands;
-    document.getElementById('bareParts').textContent = p.bare;
     document.getElementById('detailTitle').textContent = `细节特写 · ${p.label}`;
     img.alt = p.alt; idx = 0; img.src = frameSrc(p, 0);
     detailsEl.innerHTML = p.details.map(([f, cap, big]) =>
